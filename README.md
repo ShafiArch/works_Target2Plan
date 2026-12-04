@@ -16,10 +16,10 @@ No build step; `.nojekyll` makes GitHub serve the files as they are.
 | What | Where |
 | --- | --- |
 | The page | `index.html`, `assets/style.css`, `assets/site.js` |
-| Pictures the page shows (`-l` opens on click, `-n` is the Night copy) | `img/` |
+| Pictures the page shows (`-n` is the Night copy; each figure comes in three widths, plain, `-m` and `-l`, and the browser takes the one that is sharp on the screen; `-l` also opens on click) | `img/` |
 | Paper figures, exported at 4x from the Paper Figure Studio | `source/figures/` |
 | The README gallery of ShafiArch/Target2Plan (GIFs, gallery.json) and a print resolution still of the plan mosaic | `source/gallery/` |
-| The script that makes `img/` | `tools/build_img.py` (Pillow, numpy) |
+| The script that makes `img/` (add `stills` to rebuild the figures only) | `tools/build_img.py` (Pillow, numpy) |
 
 Sections: targets, zones, learning, graph to plan (the four gallery apartments animated, plan
 and graph side by side, then all four at one scale), results, the web app, credits. Pictures made

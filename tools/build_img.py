@@ -1,4 +1,5 @@
 """Web copies for the Target2Plan page: python3 tools/build_img.py   (Pillow, numpy)
+Still pictures only: python3 tools/build_img.py stills
 
 source/figures/   paper figures exported from the Paper Figure Studio (PNG, 4x)
 source/gallery/   the GIFs of the Target2Plan README gallery (from ShafiArch/Target2Plan,
@@ -6,8 +7,9 @@ source/gallery/   the GIFs of the Target2Plan README gallery (from ShafiArch/Tar
 
 Everything is written to img/. Pictures made on white become transparent: white turns
 clear, greys and lines turn into ink, colours stay. Each picture comes twice, name.webp
-with dark ink (Trace, Clay) and name-n.webp with light ink (Night); -l is the large copy
-opened on click. The GIFs become animated WebP with the same timing.
+with dark ink (Trace, Clay) and name-n.webp with light ink (Night). Each comes in three widths:
+name.webp (1000 px), -m (1800 px) and -l (3200 px). The page lists all three in srcset, so the
+browser takes the one that is sharp at the size shown; -l also opens on click. The GIFs become animated WebP with the same timing.
 """
 import glob, os
 import numpy as np
@@ -33,12 +35,22 @@ def fit(im, w):
     return im if im.width <= w else im.resize((w, round(im.height * w / im.width)), Image.LANCZOS)
 
 
-def still(src, name, s=1000, l=2400):
+def crisp(im, path):
+    # line drawings: lossless WebP is exact and usually smaller; dense plots fall back to high quality lossy
+    im.save(path, "WEBP", lossless=True, method=6)
+    lossy = path + ".tmp"
+    im.save(lossy, "WEBP", quality=90, method=6, alpha_quality=100, use_sharp_yuv=True)
+    if os.path.getsize(path) > 1.5 * os.path.getsize(lossy): os.replace(lossy, path)
+    else: os.remove(lossy)
+
+
+def still(src, name, s=1000, m=1800, l=3200):
     im = Image.open(src).convert("RGBA")
     for tag, ink in (("", INK), ("-n", INK_N)):
         p = paper(im, ink)
-        fit(p, s).save(f"{OUT}/{name}{tag}.webp", "WEBP", quality=84, method=6)
-        if l: fit(p, l).save(f"{OUT}/{name}{tag}-l.webp", "WEBP", quality=84, method=6)
+        crisp(fit(p, s), f"{OUT}/{name}{tag}.webp")
+        if m and im.width > s: crisp(fit(p, m), f"{OUT}/{name}{tag}-m.webp")
+        if l: crisp(fit(p, l), f"{OUT}/{name}{tag}-l.webp")
 
 
 def animation(src, name, w=None, step=1, q=80):
@@ -57,13 +69,14 @@ def animation(src, name, w=None, step=1, q=80):
 
 
 import sys
-ONLY = sys.argv[1:]          # optional: names of the outputs to rebuild
-for f in sorted(glob.glob("source/figures/*.png")) if not ONLY else []:
+ONLY = sys.argv[1:]          # optional: names of the outputs to rebuild ("stills" = every still picture)
+STILLS = not ONLY or "stills" in ONLY
+for f in sorted(glob.glob("source/figures/*.png")) if STILLS else []:
     still(f, "fig-" + os.path.basename(f)[:-4].replace("_", "-"))
 for n in ("1-bedroom", "2-bedroom", "3-bedroom", "4-bedroom") if not ONLY else []:
     animation(f"source/gallery/{n}_plan.gif", f"{n}-plan", w=480)
     animation(f"source/gallery/{n}_graph.gif", f"{n}-graph", w=480)
 if not ONLY or "plans-strip" in ONLY: animation("source/gallery/plans.gif", "plans-strip", step=2, q=80)
 # the mosaic is shown as a still: as an animated WebP with transparency it is over 4 MB
-if not ONLY: still("source/gallery/plans-grid-hires.png", "plans-grid-still", s=1600, l=4000)
+if STILLS: still("source/gallery/plans-grid-hires.png", "plans-grid-still", s=1600, m=2400, l=4000)
 print("done", len(os.listdir(OUT)))
